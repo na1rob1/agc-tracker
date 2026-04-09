@@ -155,35 +155,30 @@ async function loadHistory(hours) {
   console.log(`Done: ${trades.length} trades`);
 }
 
-// --- Live polling (Alchemy, 10-block range) ---
+// --- Live polling (public RPC) ---
 async function pollNewTrades() {
   try {
-    const cur = parseInt(await alchemy('eth_blockNumber', []), 16);
+    const cur = parseInt(await base('eth_blockNumber', []), 16);
     if (lastPollBlock >= cur) return;
-    let b = lastPollBlock + 1;
+    const from = lastPollBlock + 1;
+    // Public RPC supports large ranges
+    const logs = await base('eth_getLogs', [{
+      fromBlock: hex(from), toBlock: hex(cur),
+      address: LIKWID_POOL, topics: [SWAP_TOPIC, POOL_ID]
+    }]);
     const newTrades = [];
-    while (b <= cur) {
-      const to = Math.min(b + 9, cur);
-      try {
-        const logs = await alchemy('eth_getLogs', [{
-          fromBlock: hex(b), toBlock: hex(to),
-          address: LIKWID_POOL, topics: [SWAP_TOPIC, POOL_ID]
-        }]);
-        for (const log of (logs || [])) {
-          const swap = decodeSwapLog(log);
-          if (swap) {
-            swap.timestamp = Math.floor(Date.now() / 1000);
-            trades.push(swap);
-            newTrades.push(swap);
-          }
-        }
-      } catch {}
-      b = to + 1;
+    for (const log of (logs || [])) {
+      const swap = decodeSwapLog(log);
+      if (swap) {
+        swap.timestamp = estimateTimestamp(swap.blockNumber);
+        trades.push(swap);
+        newTrades.push(swap);
+      }
     }
     if (newTrades.length) {
-      // Resolve real timestamps
-      const ts = await resolveTimestamps(newTrades.map(t => t.blockNumber));
-      for (let i = 0; i < newTrades.length; i++) newTrades[i].timestamp = ts[i];
+      // Calibrate block time for better estimates
+      await calibrateBlockTime();
+      for (const t of newTrades) t.timestamp = estimateTimestamp(t.blockNumber);
       const msg = JSON.stringify({ type: 'trades', data: newTrades });
       for (const c of sseClients) c.write(`data: ${msg}\n\n`);
       console.log(`+${newTrades.length} live`);
@@ -393,7 +388,8 @@ async function main() {
 
   await loadHistory(24);
 
-  setInterval(pollNewTrades, 20000);
+  setInterval(pollNewTrades, 15000);
+  setInterval(calibrateBlockTime, 60000);
   setInterval(updateEthPrice, 300000);
   setInterval(updatePoolInfo, 60000);
 }
