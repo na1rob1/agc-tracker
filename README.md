@@ -19,8 +19,8 @@ Local DEX Screener-style dashboard for the [Agent Genesis (AGC)](https://likwid.
 
 ## How it works
 
-1. Fetches swap events from the Likwid pool contract on Base (`0x065d449e...`)
-2. Decodes ETH/AGC amounts from the custom swap event (`0x9cabf96b...`)
+1. Fetches swap events from the Likwid pool contract on Base (`0x065d449ec9d139740343990b7e1cf05fa830e4ba`)
+2. Decodes ETH/AGC amounts from the custom swap event (`0x9cabf96bbc00f3f126d1b309884416fe322227e57a50b1da86a5e142c78bb696`)
 3. Builds OHLCV candles from individual trades
 4. Holder data: scrapes top addresses from BaseScan, verifies balances on-chain via `balanceOf()`
 5. Uses `mainnet.base.org` (public RPC) for history + live polling, Alchemy for holder balances
