@@ -41,12 +41,12 @@ body{background:#0b0b11;color:#d1d5db;font-family:-apple-system,'Segoe UI',Robot
 .sidebar-tabs button.active{color:#d1d5db;border-bottom-color:#6366f1}
 .sidebar-content{flex:1;overflow-y:auto}
 .lh{display:grid;padding:4px 8px;color:#555;font-size:10px;border-bottom:1px solid #1a1a2a;position:sticky;top:0;background:#0e0e16;text-transform:uppercase;letter-spacing:.3px}
-.th{grid-template-columns:56px 38px 1fr 1fr}
-.hh{grid-template-columns:26px 1fr 90px 50px}
-.trade-row{display:grid;grid-template-columns:56px 38px 1fr 1fr;padding:3px 8px;font-size:11px;border-bottom:1px solid #111119}
+.th{grid-template-columns:56px 38px 80px 1fr 60px}
+.hh{grid-template-columns:26px 1fr 80px 60px 44px}
+.trade-row{display:grid;grid-template-columns:56px 38px 80px 1fr 60px;padding:3px 8px;font-size:11px;border-bottom:1px solid #111119}
 .trade-row:hover{background:#13131f}.trade-row a{color:#818cf8;text-decoration:none;font-size:10px}
 .green{color:#22c55e}.red{color:#ef4444}
-.holder-row{display:grid;grid-template-columns:26px 1fr 90px 50px;padding:5px 8px;font-size:11px;border-bottom:1px solid #111119;cursor:pointer}
+.holder-row{display:grid;grid-template-columns:26px 1fr 80px 60px 44px;padding:5px 8px;font-size:11px;border-bottom:1px solid #111119;cursor:pointer}
 .holder-row:hover{background:#13131f}.holder-row a{color:#818cf8;text-decoration:none}
 .holder-row .bal{text-align:right}.holder-row .pct{text-align:right;color:#555}
 .status{display:flex;align-items:center;gap:4px;font-size:10px;color:#555}
@@ -109,11 +109,11 @@ body{background:#0b0b11;color:#d1d5db;font-family:-apple-system,'Segoe UI',Robot
     </div>
     <div class="sidebar-content">
       <div id="tab-trades">
-        <div class="lh th"><div>Time</div><div>Side</div><div>Price</div><div>Amount</div></div>
+        <div class="lh th"><div>Time</div><div>Side</div><div>Price</div><div>Amount</div><div style="text-align:right">Total</div></div>
         <div id="trades-list"></div>
       </div>
       <div id="tab-holders" style="display:none">
-        <div class="lh hh"><div>#</div><div>Address</div><div style="text-align:right">Balance</div><div style="text-align:right">%</div></div>
+        <div class="lh hh"><div>#</div><div>Address</div><div style="text-align:right">Balance</div><div style="text-align:right">Value</div><div style="text-align:right">%</div></div>
         <div id="holders-list"></div>
       </div>
     </div>
@@ -162,10 +162,11 @@ const candleSeries=chart.addCandlestickSeries({
   priceFormat:{type:'custom',formatter:fmtAxis,minMove:0.0000000001},
 });
 const volSeries=chart.addHistogramSeries({
+  base:0,
   priceFormat:{type:'custom',formatter:v=>'$'+fmtN(Math.abs(v))},
   priceScaleId:'vol',
 });
-chart.priceScale('vol').applyOptions({scaleMargins:{top:0.85,bottom:0},drawTicks:false});
+chart.priceScale('vol').applyOptions({scaleMargins:{top:0.85,bottom:0},drawTicks:false,autoScale:true});
 
 chart.subscribeCrosshairMove(p=>{
   const el=$('leg-ohlc');
@@ -240,7 +241,7 @@ async function fetchTrades(){
     el.innerHTML=trades.map(t=>{
       const time=new Date(t.timestamp*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
       const cls=t.isBuy?'green':'red';const url='https://basescan.org/tx/'+t.txHash;
-      return`<div class="trade-row"><div>${time}</div><div class="${cls}">${t.isBuy?'BUY':'SELL'}</div><div>${fmtPrice(t.priceUsd)}</div><div>${fmtN(Math.abs(t.agcAmount))}<br><a href="${url}" target="_blank">${t.txHash.slice(0,10)}…</a></div></div>`;
+      const total=t.volumeUsd||Math.abs(t.volumeEth*(stats.ethPrice||2180));return`<div class="trade-row"><div>${time}</div><div class="${cls}">${t.isBuy?'BUY':'SELL'}</div><div>${fmtPrice(t.priceUsd)}</div><div>${fmtN(Math.abs(t.agcAmount))}<br><a href="${url}" target="_blank">${t.txHash.slice(0,10)}…</a></div><div style="text-align:right;color:#888">${fmtUsd(total)}</div></div>`;
     }).join('');
   }catch{}
 }
@@ -253,7 +254,7 @@ async function fetchHolders(){
     el.innerHTML=holdersData.map((h,i)=>{
       const addr=h.address.slice(0,6)+'…'+h.address.slice(-4);
       const url='https://basescan.org/address/'+h.address;
-      return`<div class="holder-row" data-addr="${h.address}"><div style="color:#555">${i+1}</div><div><a href="${url}" target="_blank">${addr}</a></div><div class="bal">${fmtN(h.balance)}</div><div class="pct">${h.pct.toFixed(1)}%</div></div>`;
+      const usdVal=h.balance*(stats.price||0);return`<div class="holder-row" data-addr="${h.address}"><div style="color:#555">${i+1}</div><div><a href="${url}" target="_blank">${addr}</a></div><div class="bal">${fmtN(h.balance)}</div><div class="bal" style="color:#888">${fmtUsd(usdVal)}</div><div class="pct">${h.pct.toFixed(1)}%</div></div>`;
     }).join('');
     el.querySelectorAll('.holder-row').forEach(r=>r.addEventListener('click',()=>{$('wallet-input').value=r.dataset.addr;filterWallet(r.dataset.addr)}));
   }catch{}
