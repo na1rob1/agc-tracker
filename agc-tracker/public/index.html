@@ -95,6 +95,7 @@ body{background:#0b0b11;color:#d1d5db;font-family:-apple-system,'Segoe UI',Robot
       <button class="btn" data-range="43200">12H</button>
       <button class="btn active" data-range="86400">1D</button>
       <button class="btn" data-range="0">ALL</button>
+      <select id="tz-select" class="btn" style="padding:2px 4px;font-size:10px" title="UTC offset"><option value="-12">-12</option><option value="-11">-11</option><option value="-10">-10</option><option value="-9">-9</option><option value="-8">-8</option><option value="-7">-7</option><option value="-6">-6</option><option value="-5">-5</option><option value="-4">-4</option><option value="-3">-3</option><option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>UTC</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5">+5</option><option value="6">+6</option><option value="7">+7</option><option value="8">+8</option><option value="9">+9</option><option value="10">+10</option><option value="11">+11</option><option value="12">+12</option></select>
       <div class="wallet-filter">
         <input type="text" id="wallet-input" placeholder="Filter wallet 0x..." spellcheck="false">
         <button class="btn-clear" id="wallet-clear" style="display:none" title="Clear">&times;</button>
@@ -154,15 +155,14 @@ function fmtN(n){if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).
 function fmtUsd(n){return'$'+fmtN(n)}
 
 // --- Chart ---
-const TZ_OFFSET=new Date().getTimezoneOffset()*-60; // local offset in seconds
+let TZ_OFFSET=0; // manual UTC offset in seconds
 const container=$('chart-container');
 const chart=LightweightCharts.createChart(container,{
   layout:{background:{color:'#0b0b11'},textColor:'#555',fontSize:11},
   grid:{vertLines:{color:'#141422'},horzLines:{color:'#141422'}},
   crosshair:{mode:0,vertLine:{labelBackgroundColor:'#2a2a4e'},horzLine:{labelBackgroundColor:'#2a2a4e'}},
   rightPriceScale:{borderColor:'#1e1e2e',scaleMargins:{top:0.05,bottom:0.22}},
-  timeScale:{borderColor:'#1e1e2e',timeVisible:true,secondsVisible:false,tickMarkFormatter:(t)=>{const d=new Date((t+TZ_OFFSET)*1000);const h=d.getUTCHours().toString().padStart(2,'0');const m=d.getUTCMinutes().toString().padStart(2,'0');return h+':'+m}},
-  localization:{timeFormatter:(t)=>{const d=new Date((t+TZ_OFFSET)*1000);return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1).toString().padStart(2,'0')+'-'+d.getUTCDate().toString().padStart(2,'0')+' '+d.getUTCHours().toString().padStart(2,'0')+':'+d.getUTCMinutes().toString().padStart(2,'0')}},
+  timeScale:{borderColor:'#1e1e2e',timeVisible:true,secondsVisible:false},
 });
 const candleSeries=chart.addCandlestickSeries({
   upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',
@@ -280,6 +280,10 @@ async function filterWallet(addr){
 }
 $('wallet-input').addEventListener('keydown',e=>{if(e.key==='Enter')filterWallet(e.target.value)});
 $('wallet-clear').addEventListener('click',()=>{$('wallet-input').value='';filterWallet('')});
+
+$('tz-select').addEventListener('change',e=>{TZ_OFFSET=parseInt(e.target.value)*3600;renderChart()});
+// Auto-detect local TZ on load
+(()=>{const off=Math.round(new Date().getTimezoneOffset()/-60);$('tz-select').value=off;TZ_OFFSET=off*3600})();
 
 // --- Time range ---
 document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('[data-range].active')?.classList.remove('active');b.classList.add('active');const secs=parseInt(b.dataset.range);if(!secs){chart.timeScale().fitContent();return}const now=Math.floor(Date.now()/1000);chart.timeScale().setVisibleRange({from:now-secs,to:now+60})}));
