@@ -89,6 +89,12 @@ body{background:#0b0b11;color:#d1d5db;font-family:-apple-system,'Segoe UI',Robot
       </div>
       <div class="divider"></div>
       <button class="btn" id="btn-auto" title="Auto-fit chart">Auto</button>
+      <div class="divider"></div>
+      <button class="btn" data-range="3600">1H</button>
+      <button class="btn" data-range="14400">4H</button>
+      <button class="btn" data-range="43200">12H</button>
+      <button class="btn active" data-range="86400">1D</button>
+      <button class="btn" data-range="0">ALL</button>
       <div class="wallet-filter">
         <input type="text" id="wallet-input" placeholder="Filter wallet 0x..." spellcheck="false">
         <button class="btn-clear" id="wallet-clear" style="display:none" title="Clear">&times;</button>
@@ -247,17 +253,21 @@ async function fetchTrades(){
 }
 let holdersData=null;
 async function fetchHolders(){
+  const el=$('holders-list');
+  el.innerHTML='<div class="empty">Loading holders...</div>';
   try{
-    holdersData=holdersData||await(await fetch('/api/holders')).json();
-    const el=$('holders-list');
-    if(!holdersData.length){el.innerHTML='<div class="empty">Loading...</div>';return}
-    el.innerHTML=holdersData.map((h,i)=>{
+    const resp=await fetch('/api/holders');
+    const data=await resp.json();
+    if(!data||!data.length){el.innerHTML='<div class="empty">No holders found</div>';return}
+    holdersData=data;
+    el.innerHTML=data.map((h,i)=>{
       const addr=h.address.slice(0,6)+'…'+h.address.slice(-4);
       const url='https://basescan.org/address/'+h.address;
-      const usdVal=h.balance*(stats.price||0);return`<div class="holder-row" data-addr="${h.address}"><div style="color:#555">${i+1}</div><div><a href="${url}" target="_blank">${addr}</a></div><div class="bal">${fmtN(h.balance)}</div><div class="bal" style="color:#888">${fmtUsd(usdVal)}</div><div class="pct">${h.pct.toFixed(1)}%</div></div>`;
+      const usdVal=h.balance*(stats.price||0);
+      return'<div class="holder-row" data-addr="'+h.address+'"><div style="color:#555">'+(i+1)+'</div><div><a href="'+url+'" target="_blank">'+addr+'</a></div><div class="bal">'+fmtN(h.balance)+'</div><div class="bal" style="color:#888">'+fmtUsd(usdVal)+'</div><div class="pct">'+h.pct.toFixed(1)+'%</div></div>';
     }).join('');
     el.querySelectorAll('.holder-row').forEach(r=>r.addEventListener('click',()=>{$('wallet-input').value=r.dataset.addr;filterWallet(r.dataset.addr)}));
-  }catch{}
+  }catch(e){el.innerHTML='<div class="empty">Error: '+e.message+'</div>'}
 }
 
 // --- Wallet filter ---
@@ -269,10 +279,13 @@ async function filterWallet(addr){
 $('wallet-input').addEventListener('keydown',e=>{if(e.key==='Enter')filterWallet(e.target.value)});
 $('wallet-clear').addEventListener('click',()=>{$('wallet-input').value='';filterWallet('')});
 
+// --- Time range ---
+document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('[data-range].active')?.classList.remove('active');b.classList.add('active');const secs=parseInt(b.dataset.range);if(!secs){chart.timeScale().fitContent();return}const now=Math.floor(Date.now()/1000);chart.timeScale().setVisibleRange({from:now-secs,to:now+60})}));
+
 // --- Buttons ---
 document.querySelectorAll('[data-iv]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('[data-iv].active').classList.remove('active');b.classList.add('active');interval=b.dataset.iv;fetchCandles()}));
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('[data-mode].active').classList.remove('active');b.classList.add('active');chartMode=b.dataset.mode;renderChart()}));
-document.querySelectorAll('.sidebar-tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.sidebar-tabs .active').classList.remove('active');b.classList.add('active');$('tab-trades').style.display=b.dataset.tab==='trades'?'':'none';$('tab-holders').style.display=b.dataset.tab==='holders'?'':'none';if(b.dataset.tab==='holders'){holdersData=null;fetchHolders()}}));
+document.querySelectorAll('.sidebar-tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.sidebar-tabs .active').classList.remove('active');b.classList.add('active');$('tab-trades').style.display=b.dataset.tab==='trades'?'':'none';$('tab-holders').style.display=b.dataset.tab==='holders'?'':'none';if(b.dataset.tab==='holders')fetchHolders()}));
 
 // --- SSE + Init ---
 const sse=new EventSource('/api/events');
