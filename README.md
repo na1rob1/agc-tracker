@@ -1,6 +1,6 @@
 # AGC On-Chain Tracker
 
-Local DEX Screener-style dashboard for the [Agent Genesis (AGC)](https://likwid.fi) token on Base chain. Built entirely from on-chain data — no third-party APIs for price/chart data.
+Local DEX Screener-style dashboard for the [Agent Genesis (AGC)](https://likwid.fi) token on Base chain. Price and chart data built from raw on-chain swap events. Holder addresses sourced from BaseScan, balances verified on-chain.
 
 ![AGC Tracker](https://img.shields.io/badge/Base-Chain-blue) ![Node.js](https://img.shields.io/badge/Node.js-20+-green)
 
@@ -9,7 +9,7 @@ Local DEX Screener-style dashboard for the [Agent Genesis (AGC)](https://likwid.
 - **Candlestick chart** with 1m / 5m / 15m / 1H / 4H intervals (TradingView Lightweight Charts)
 - **Price / MCap / FDV** chart mode toggle
 - **Live trade feed** with buy/sell side, price, amount, USD total, BaseScan links
-- **Top 30 holders** with balances, USD value, % of supply (scraped from BaseScan + on-chain verification)
+- **Top 30 holders** with balances, USD value, % of supply (addresses from BaseScan, balances verified on-chain)
 - **Wallet filter** — enter any address to see their buy/sell markers on the chart
 - **Stats bar** — price, 24h change, volume, MCap, FDV, TVL, circulating supply, pool composition
 - **Time range selector** — 1H / 4H / 12H / 1D / ALL
