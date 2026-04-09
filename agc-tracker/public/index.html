@@ -6,103 +6,135 @@
 <title>AGC Tracker</title>
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; }
-body { background:#0a0a0f; color:#e1e1e6; font-family:'SF Mono','Fira Code','Consolas',monospace; font-size:13px; overflow:hidden; }
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0b0b11;color:#d1d5db;font-family:-apple-system,'Segoe UI',Roboto,monospace;font-size:13px;overflow:hidden}
 
-/* Header */
-.header { display:flex; align-items:center; gap:20px; padding:10px 16px; border-bottom:1px solid #1a1a2e; background:#0d0d14; flex-wrap:wrap; }
-.token-name { font-size:18px; font-weight:700; }
-.token-name span { color:#818cf8; }
-.stat { display:flex; flex-direction:column; gap:1px; }
-.stat-label { color:#6b7280; font-size:10px; text-transform:uppercase; letter-spacing:.5px; }
-.stat-value { font-size:13px; font-weight:600; white-space:nowrap; }
-.green { color:#22c55e; }
-.red { color:#ef4444; }
-.dim { color:#6b7280; }
+.header{display:flex;align-items:center;gap:16px;padding:8px 14px;border-bottom:1px solid #1e1e2e;background:#0e0e16}
+.token{font-size:16px;font-weight:700;color:#fff;white-space:nowrap}
+.token span{color:#818cf8}
+.price-main{font-size:22px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.price-eth{font-size:11px;color:#6b7280;margin-top:1px}
+.tag{font-size:11px;padding:2px 6px;border-radius:3px;font-weight:600}
+.tag.green{background:rgba(34,197,94,.15);color:#22c55e}
+.tag.red{background:rgba(239,68,68,.15);color:#ef4444}
 
-/* Metrics bar */
-.metrics { display:flex; gap:16px; padding:6px 16px; border-bottom:1px solid #1a1a2e; background:#0b0b12; flex-wrap:wrap; }
-.metric { display:flex; gap:6px; align-items:baseline; }
-.metric-label { color:#6b7280; font-size:11px; }
-.metric-value { font-size:12px; font-weight:500; color:#c4b5fd; }
+.metrics{display:flex;gap:12px;padding:5px 14px;border-bottom:1px solid #1e1e2e;background:#0c0c14;flex-wrap:wrap;align-items:center}
+.m{display:flex;gap:4px;align-items:baseline;font-size:11px}
+.m-l{color:#555}
+.m-v{color:#a5b4fc;font-weight:500}
+.sep{color:#2a2a3e}
 
-/* Layout */
-.main { display:flex; height:calc(100vh - 88px); }
-.chart-area { flex:1; display:flex; flex-direction:column; min-width:0; }
-.chart-controls { display:flex; gap:4px; padding:6px 12px; background:#0d0d14; border-bottom:1px solid #1a1a2e; }
-.chart-controls button { background:#1a1a2e; border:none; color:#9ca3af; padding:3px 10px; border-radius:3px; cursor:pointer; font-family:inherit; font-size:11px; }
-.chart-controls button.active { background:#6366f1; color:#fff; }
-.chart-controls button:hover { background:#2a2a3e; }
-#chart-container { flex:1; }
+.main{display:flex;height:calc(100vh - 78px)}
+.chart-area{flex:1;display:flex;flex-direction:column;min-width:0}
 
-/* Sidebar */
-.sidebar { width:340px; border-left:1px solid #1a1a2e; display:flex; flex-direction:column; background:#0d0d14; }
-.sidebar-tabs { display:flex; border-bottom:1px solid #1a1a2e; }
-.sidebar-tabs button { flex:1; background:none; border:none; color:#6b7280; padding:8px; cursor:pointer; font-family:inherit; font-size:11px; border-bottom:2px solid transparent; }
-.sidebar-tabs button.active { color:#e1e1e6; border-bottom-color:#6366f1; }
-.sidebar-content { flex:1; overflow-y:auto; }
+.chart-bar{display:flex;align-items:center;gap:6px;padding:5px 10px;background:#0e0e16;border-bottom:1px solid #1e1e2e}
+.chart-bar .btn{background:#1a1a2e;border:none;color:#777;padding:3px 8px;border-radius:3px;cursor:pointer;font-family:inherit;font-size:11px}
+.chart-bar .btn.active{background:#6366f1;color:#fff}
+.chart-bar .btn:hover:not(.active){background:#252540}
+.chart-bar .divider{width:1px;height:16px;background:#2a2a3e}
+.chart-bar .mode-btns{display:flex;gap:2px;margin-left:8px}
+.chart-bar .mode-btns .btn{font-size:10px;padding:2px 6px}
 
-/* Trades */
-.list-header { display:grid; padding:5px 10px; color:#6b7280; font-size:10px; border-bottom:1px solid #1a1a2e; position:sticky; top:0; background:#0d0d14; text-transform:uppercase; letter-spacing:.5px; }
-.trades-header { grid-template-columns:60px 42px 1fr 1fr; }
-.trade-row { display:grid; grid-template-columns:60px 42px 1fr 1fr; padding:4px 10px; font-size:11px; border-bottom:1px solid #0f0f1a; }
-.trade-row:hover { background:#12121f; }
-.trade-row a { color:#818cf8; text-decoration:none; font-size:10px; }
+.legend{position:absolute;top:8px;left:12px;z-index:10;pointer-events:none;font-size:11px;line-height:1.5}
+.legend .title{color:#6b7280;font-size:10px}
+.legend .ohlc{color:#9ca3af}
+.legend .ohlc span{margin-right:8px}
+.legend .ohlc .g{color:#22c55e} .legend .ohlc .r{color:#ef4444}
 
-/* Holders */
-.holders-header { grid-template-columns:30px 1fr 100px 50px; }
-.holder-row { display:grid; grid-template-columns:30px 1fr 100px 50px; padding:5px 10px; font-size:11px; border-bottom:1px solid #0f0f1a; align-items:center; }
-.holder-row:hover { background:#12121f; }
-.holder-row a { color:#818cf8; text-decoration:none; }
-.holder-row .pct { color:#6b7280; text-align:right; }
-.holder-row .bal { text-align:right; }
+.wallet-filter{display:flex;align-items:center;gap:4px;margin-left:auto}
+.wallet-filter input{background:#13131f;border:1px solid #2a2a3e;color:#d1d5db;padding:3px 8px;border-radius:3px;font-family:inherit;font-size:11px;width:120px;outline:none}
+.wallet-filter input:focus{border-color:#6366f1;width:200px}
+.wallet-filter input::placeholder{color:#444}
+.wallet-filter .btn-clear{background:none;border:none;color:#ef4444;cursor:pointer;font-size:12px;padding:2px 4px}
 
-/* Status */
-.loading-bar { height:2px; background:#1a1a2e; position:relative; }
-.loading-bar-fill { height:100%; background:#6366f1; transition:width .3s; }
-.live-dot { width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block; animation:pulse 2s infinite; }
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
-.status { display:flex; align-items:center; gap:5px; margin-left:auto; }
-.loading-text { color:#6b7280; font-size:10px; }
+#chart-wrap{flex:1;position:relative}
+#chart-container{width:100%;height:100%}
+
+.sidebar{width:330px;border-left:1px solid #1e1e2e;display:flex;flex-direction:column;background:#0e0e16}
+.sidebar-tabs{display:flex;border-bottom:1px solid #1e1e2e}
+.sidebar-tabs button{flex:1;background:none;border:none;color:#555;padding:8px;cursor:pointer;font-family:inherit;font-size:11px;border-bottom:2px solid transparent}
+.sidebar-tabs button.active{color:#d1d5db;border-bottom-color:#6366f1}
+.sidebar-content{flex:1;overflow-y:auto}
+
+.lh{display:grid;padding:4px 8px;color:#555;font-size:10px;border-bottom:1px solid #1a1a2a;position:sticky;top:0;background:#0e0e16;text-transform:uppercase;letter-spacing:.3px}
+.th{grid-template-columns:56px 38px 1fr 1fr}
+.hh{grid-template-columns:26px 1fr 90px 50px}
+.trade-row{display:grid;grid-template-columns:56px 38px 1fr 1fr;padding:3px 8px;font-size:11px;border-bottom:1px solid #111119}
+.trade-row:hover{background:#13131f}
+.trade-row a{color:#818cf8;text-decoration:none;font-size:10px}
+.trade-row .amt{font-size:10px;color:#888}
+.green{color:#22c55e}.red{color:#ef4444}
+
+.holder-row{display:grid;grid-template-columns:26px 1fr 90px 50px;padding:5px 8px;font-size:11px;border-bottom:1px solid #111119;cursor:pointer}
+.holder-row:hover{background:#13131f}
+.holder-row a{color:#818cf8;text-decoration:none}
+.holder-row .bal{text-align:right}.holder-row .pct{text-align:right;color:#555}
+
+.status{display:flex;align-items:center;gap:4px;font-size:10px;color:#555}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:p 2s infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.3}}
+.loading-bar{height:2px;background:#111}.loading-fill{height:100%;background:#6366f1;transition:width .3s}
 </style>
 </head>
 <body>
 
 <div class="header">
-  <div class="token-name"><span>AGC</span> / ETH</div>
-  <div class="stat"><div class="stat-label">Price</div><div class="stat-value" id="s-price">-</div></div>
-  <div class="stat"><div class="stat-label">24h Change</div><div class="stat-value" id="s-change">-</div></div>
-  <div class="stat"><div class="stat-label">24h Volume</div><div class="stat-value" id="s-volume">-</div></div>
-  <div class="stat"><div class="stat-label">24h Trades</div><div class="stat-value" id="s-trades">-</div></div>
-  <div class="status">
-    <span id="loading-text" class="loading-text"></span>
+  <div class="token"><span>AGC</span>/ETH</div>
+  <div>
+    <div class="price-main" id="s-price">-</div>
+    <div class="price-eth" id="s-price-eth">-</div>
+  </div>
+  <span class="tag" id="s-change">-</span>
+  <div class="status" style="margin-left:auto">
+    <span id="s-info" style="color:#666">-</span>
     <span class="live-dot"></span>
-    <span style="color:#6b7280;font-size:10px">LIVE</span>
   </div>
 </div>
 
 <div class="metrics">
-  <div class="metric"><span class="metric-label">MCap</span><span class="metric-value" id="m-mcap">-</span></div>
-  <div class="metric"><span class="metric-label">FDV</span><span class="metric-value" id="m-fdv">-</span></div>
-  <div class="metric"><span class="metric-label">TVL</span><span class="metric-value" id="m-tvl">-</span></div>
-  <div class="metric"><span class="metric-label">Supply</span><span class="metric-value" id="m-supply">-</span></div>
-  <div class="metric"><span class="metric-label">Pool ETH</span><span class="metric-value" id="m-pooleth">-</span></div>
-  <div class="metric"><span class="metric-label">Pool AGC</span><span class="metric-value" id="m-poolagc">-</span></div>
-  <div class="metric"><span class="metric-label">ETH Price</span><span class="metric-value" id="m-ethprice">-</span></div>
+  <div class="m"><span class="m-l">MCap</span><span class="m-v" id="m-mcap">-</span></div>
+  <span class="sep">|</span>
+  <div class="m"><span class="m-l">FDV</span><span class="m-v" id="m-fdv">-</span></div>
+  <span class="sep">|</span>
+  <div class="m"><span class="m-l">TVL</span><span class="m-v" id="m-tvl">-</span></div>
+  <span class="sep">|</span>
+  <div class="m"><span class="m-l">24h Vol</span><span class="m-v" id="m-vol">-</span></div>
+  <span class="sep">|</span>
+  <div class="m"><span class="m-l">Supply</span><span class="m-v" id="m-supply">-</span></div>
+  <span class="sep">|</span>
+  <div class="m"><span class="m-l">Pool</span><span class="m-v" id="m-pool">-</span></div>
+  <span class="sep">|</span>
+  <div class="m"><span class="m-l">ETH</span><span class="m-v" id="m-eth">-</span></div>
 </div>
 
-<div class="loading-bar"><div class="loading-bar-fill" id="loading-bar" style="width:0%"></div></div>
+<div class="loading-bar"><div class="loading-fill" id="load-bar" style="width:0"></div></div>
 
 <div class="main">
   <div class="chart-area">
-    <div class="chart-controls">
-      <button data-interval="1m">1m</button>
-      <button data-interval="5m" class="active">5m</button>
-      <button data-interval="15m">15m</button>
-      <button data-interval="1h">1H</button>
-      <button data-interval="4h">4H</button>
+    <div class="chart-bar">
+      <button class="btn" data-iv="1m">1m</button>
+      <button class="btn active" data-iv="5m">5m</button>
+      <button class="btn" data-iv="15m">15m</button>
+      <button class="btn" data-iv="1h">1H</button>
+      <button class="btn" data-iv="4h">4H</button>
+      <div class="divider"></div>
+      <div class="mode-btns">
+        <button class="btn active" data-mode="price">Price</button>
+        <button class="btn" data-mode="mcap">MCap</button>
+        <button class="btn" data-mode="fdv">FDV</button>
+      </div>
+      <div class="wallet-filter">
+        <input type="text" id="wallet-input" placeholder="Filter wallet 0x..." spellcheck="false">
+        <button class="btn-clear" id="wallet-clear" style="display:none" title="Clear filter">&times;</button>
+      </div>
     </div>
-    <div id="chart-container"></div>
+    <div id="chart-wrap">
+      <div class="legend" id="legend">
+        <div class="title" id="leg-mode">AGC/ETH · Price USD</div>
+        <div class="ohlc" id="leg-ohlc"></div>
+      </div>
+      <div id="chart-container"></div>
+    </div>
   </div>
   <div class="sidebar">
     <div class="sidebar-tabs">
@@ -111,11 +143,11 @@ body { background:#0a0a0f; color:#e1e1e6; font-family:'SF Mono','Fira Code','Con
     </div>
     <div class="sidebar-content">
       <div id="tab-trades">
-        <div class="list-header trades-header"><div>Time</div><div>Side</div><div>Price</div><div>Amount</div></div>
+        <div class="lh th"><div>Time</div><div>Side</div><div>Price</div><div>Amount</div></div>
         <div id="trades-list"></div>
       </div>
       <div id="tab-holders" style="display:none">
-        <div class="list-header holders-header"><div>#</div><div>Address</div><div>Balance</div><div>%</div></div>
+        <div class="lh hh"><div>#</div><div>Address</div><div style="text-align:right">Balance</div><div style="text-align:right">%</div></div>
         <div id="holders-list"></div>
       </div>
     </div>
@@ -123,147 +155,224 @@ body { background:#0a0a0f; color:#e1e1e6; font-family:'SF Mono','Fira Code','Con
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-let currentInterval = '5m';
+const $=id=>document.getElementById(id);
+let interval='5m', chartMode='price', stats={}, walletTrades=null, walletAddr='';
+
+// --- Price formatter for very small numbers ---
+function fmtPrice(p) {
+  if (p===0) return '$0';
+  if (p>=1) return '$'+p.toFixed(2);
+  if (p>=0.01) return '$'+p.toFixed(4);
+  const s=p.toFixed(20);
+  const m=s.match(/^0\.(0+)/);
+  if (m) {
+    const zeros=m[1].length;
+    const sig=s.slice(2+zeros, 2+zeros+4);
+    return '$0.0' + String.fromCharCode(8320+zeros) + sig;  // subscript digits
+  }
+  return '$'+p.toFixed(6);
+}
+function fmtN(n){if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toFixed(2)}
+function fmtUsd(n){return'$'+fmtN(n)}
 
 // --- Chart ---
-const container = $('chart-container');
-const chart = LightweightCharts.createChart(container, {
-  layout: { background:{color:'#0a0a0f'}, textColor:'#6b7280', fontSize:11 },
-  grid: { vertLines:{color:'#12121f'}, horzLines:{color:'#12121f'} },
-  crosshair: { mode:0 },
-  rightPriceScale: { borderColor:'#1a1a2e' },
-  timeScale: { borderColor:'#1a1a2e', timeVisible:true, secondsVisible:false },
+const container=$('chart-container');
+const chart=LightweightCharts.createChart(container,{
+  layout:{background:{color:'#0b0b11'},textColor:'#555',fontSize:11},
+  grid:{vertLines:{color:'#141422'},horzLines:{color:'#141422'}},
+  crosshair:{mode:0,vertLine:{labelBackgroundColor:'#2a2a4e'},horzLine:{labelBackgroundColor:'#2a2a4e'}},
+  rightPriceScale:{borderColor:'#1e1e2e',scaleMargins:{top:0.1,bottom:0.25}},
+  timeScale:{borderColor:'#1e1e2e',timeVisible:true,secondsVisible:false},
 });
-const candleSeries = chart.addCandlestickSeries({
-  upColor:'#22c55e', downColor:'#ef4444',
-  borderUpColor:'#22c55e', borderDownColor:'#ef4444',
-  wickUpColor:'#22c55e', wickDownColor:'#ef4444',
-});
-const volumeSeries = chart.addHistogramSeries({ priceFormat:{type:'volume'}, priceScaleId:'vol' });
-chart.priceScale('vol').applyOptions({ scaleMargins:{top:0.85,bottom:0} });
 
-function resize() { chart.applyOptions({width:container.clientWidth, height:container.clientHeight}); }
-window.addEventListener('resize', resize);
+const candleSeries=chart.addCandlestickSeries({
+  upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',
+  wickUpColor:'#22c55e80',wickDownColor:'#ef444480',
+  priceFormat:{type:'custom',formatter:v=>fmtPrice(v)},
+});
+const volSeries=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol'});
+chart.priceScale('vol').applyOptions({scaleMargins:{top:0.85,bottom:0}});
+
+// OHLC legend on crosshair move
+chart.subscribeCrosshairMove(p=>{
+  const el=$('leg-ohlc');
+  if(!p.time||!p.seriesData?.size){el.textContent='';return}
+  const d=p.seriesData.get(candleSeries);
+  if(!d){el.textContent='';return}
+  const cls=d.close>=d.open?'g':'r';
+  el.innerHTML=`<span>O <span class="${cls}">${fmtPrice(d.open)}</span></span>`+
+    `<span>H <span class="${cls}">${fmtPrice(d.high)}</span></span>`+
+    `<span>L <span class="${cls}">${fmtPrice(d.low)}</span></span>`+
+    `<span>C <span class="${cls}">${fmtPrice(d.close)}</span></span>`;
+});
+
+function resize(){chart.applyOptions({width:container.clientWidth,height:container.clientHeight})}
+window.addEventListener('resize',resize);
 new ResizeObserver(resize).observe(container);
 
-// --- Formatting ---
-function fmt(n) {
-  if (n >= 1e9) return (n/1e9).toFixed(2)+'B';
-  if (n >= 1e6) return (n/1e6).toFixed(2)+'M';
-  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
-  return n.toFixed(2);
+// --- Chart mode multiplier ---
+function modeMultiplier(){
+  if(chartMode==='mcap') return stats.circulatingSupply||1;
+  if(chartMode==='fdv') return (stats.totalSupply||21e9);
+  return 1;
 }
-function fmtUsd(n) {
-  if (n >= 1e6) return '$'+fmt(n);
-  if (n >= 1) return '$'+n.toFixed(2);
-  if (n >= 0.01) return '$'+n.toFixed(4);
-  return '$'+n.toFixed(6);
+function modeName(){
+  if(chartMode==='mcap') return 'AGC · Market Cap USD';
+  if(chartMode==='fdv') return 'AGC · Fully Diluted Val USD';
+  return 'AGC/ETH · Price USD';
 }
 
 // --- Data ---
-async function fetchStats() {
-  try {
-    const s = await (await fetch('/api/stats')).json();
-    $('s-price').textContent = fmtUsd(s.price);
-    const ch = s.change24h;
-    $('s-change').textContent = (ch>=0?'+':'')+ch.toFixed(2)+'%';
-    $('s-change').className = 'stat-value '+(ch>=0?'green':'red');
-    $('s-volume').textContent = '$'+fmt(s.volume24h);
-    $('s-trades').textContent = s.trades24h;
+let rawCandles=[];
 
-    $('m-mcap').textContent = '$'+fmt(s.mcap);
-    $('m-fdv').textContent = '$'+fmt(s.fdv);
-    $('m-tvl').textContent = '$'+fmt(s.tvl);
-    $('m-supply').textContent = fmt(s.circulatingSupply)+' / '+fmt(s.totalSupply);
-    $('m-pooleth').textContent = s.poolEth.toFixed(2)+' ETH';
-    $('m-poolagc').textContent = fmt(s.poolAgc);
-    $('m-ethprice').textContent = '$'+s.ethPrice.toLocaleString();
-
-    if (s.loading.active) {
-      $('loading-bar').style.width = s.loading.pct+'%';
-      $('loading-text').textContent = 'Loading '+s.loading.pct+'%';
-    } else {
-      $('loading-bar').style.width = '0%';
-      $('loading-text').textContent = s.totalTrades+' trades';
-    }
-  } catch {}
+async function fetchStats(){
+  try{
+    const s=await(await fetch('/api/stats')).json();
+    stats=s;
+    $('s-price').textContent=fmtPrice(s.price);
+    $('s-price-eth').textContent=(s.priceEth||0).toFixed(10)+' ETH';
+    const ch=s.change24h;
+    const ce=$('s-change');
+    ce.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%';
+    ce.className='tag '+(ch>=0?'green':'red');
+    $('m-mcap').textContent=fmtUsd(s.mcap);
+    $('m-fdv').textContent=fmtUsd(s.fdv);
+    $('m-tvl').textContent=fmtUsd(s.tvl);
+    $('m-vol').textContent=fmtUsd(s.volume24h);
+    $('m-supply').textContent=fmtN(s.circulatingSupply)+' / '+fmtN(s.totalSupply);
+    $('m-pool').textContent=(s.poolEth||0).toFixed(1)+' ETH + '+fmtN(s.poolAgc||0)+' AGC';
+    $('m-eth').textContent='$'+(s.ethPrice||0).toLocaleString();
+    const ld=s.loading;
+    $('load-bar').style.width=ld.active?ld.pct+'%':'0';
+    $('s-info').textContent=ld.active?'Loading '+ld.pct+'%':s.totalTrades+' trades';
+  }catch{}
 }
 
-async function fetchCandles() {
-  try {
-    const candles = await (await fetch('/api/candles?interval='+currentInterval)).json();
-    if (!candles.length) return;
-    candleSeries.setData(candles.map(c => ({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));
-    volumeSeries.setData(candles.map(c => ({time:c.time,value:c.volume,color:c.close>=c.open?'rgba(34,197,94,0.25)':'rgba(239,68,68,0.25)'})));
-    chart.timeScale().scrollToRealTime();
-  } catch {}
+async function fetchCandles(){
+  try{
+    rawCandles=await(await fetch('/api/candles?interval='+interval)).json();
+    renderChart();
+  }catch{}
 }
 
-async function fetchTrades() {
-  try {
-    const trades = await (await fetch('/api/trades?limit=100')).json();
-    const el = $('trades-list');
-    if (!trades.length) { el.innerHTML='<div style="padding:20px;color:#6b7280;text-align:center">No trades</div>'; return; }
-    el.innerHTML = trades.map(t => {
-      const time = new Date(t.timestamp*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-      const cls = t.isBuy?'green':'red';
-      const side = t.isBuy?'BUY':'SELL';
-      const url = 'https://basescan.org/tx/'+t.txHash;
-      return `<div class="trade-row"><div>${time}</div><div class="${cls}">${side}</div><div>${fmtUsd(t.priceUsd)}</div><div>${fmt(Math.abs(t.agcAmount))}<br><a href="${url}" target="_blank">${t.txHash.slice(0,10)}…</a></div></div>`;
+function renderChart(){
+  if(!rawCandles.length)return;
+  const mul=modeMultiplier();
+  $('leg-mode').textContent=modeName();
+  candleSeries.setData(rawCandles.map(c=>({time:c.time,open:c.open*mul,high:c.high*mul,low:c.low*mul,close:c.close*mul})));
+  volSeries.setData(rawCandles.map(c=>({time:c.time,value:c.volume,color:c.close>=c.open?'rgba(34,197,94,.2)':'rgba(239,68,68,.2)'})));
+
+  // Wallet markers
+  if(walletTrades&&walletTrades.length){
+    const intervalSecs={1:60,'5m':300,'15m':900,'1h':3600,'4h':14400}[interval]||300;
+    const markers=walletTrades.map(t=>{
+      const time=Math.floor(t.timestamp/intervalSecs)*intervalSecs;
+      return{
+        time,
+        position:t.isBuy?'belowBar':'aboveBar',
+        color:t.isBuy?'#22c55e':'#ef4444',
+        shape:'circle',
+        text:t.isBuy?'B':'S',
+        size:Math.min(3,Math.max(1,Math.log10(t.volumeEth*10+1)))
+      };
+    }).sort((a,b)=>a.time-b.time);
+    candleSeries.setMarkers(markers);
+  } else {
+    candleSeries.setMarkers([]);
+  }
+
+  chart.timeScale().scrollToRealTime();
+}
+
+async function fetchTrades(){
+  try{
+    const trades=await(await fetch('/api/trades?limit=100')).json();
+    const el=$('trades-list');
+    if(!trades.length){el.innerHTML='<div style="padding:20px;color:#555;text-align:center">No trades</div>';return}
+    el.innerHTML=trades.map(t=>{
+      const time=new Date(t.timestamp*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      const cls=t.isBuy?'green':'red';
+      const side=t.isBuy?'BUY':'SELL';
+      const url='https://basescan.org/tx/'+t.txHash;
+      return`<div class="trade-row"><div>${time}</div><div class="${cls}">${side}</div><div>${fmtPrice(t.priceUsd)}</div><div>${fmtN(Math.abs(t.agcAmount))}<br><a href="${url}" target="_blank">${t.txHash.slice(0,10)}…</a></div></div>`;
     }).join('');
-  } catch {}
+  }catch{}
 }
 
-let holdersCache = null;
-async function fetchHolders() {
-  try {
-    const holders = holdersCache || await (await fetch('/api/holders')).json();
-    holdersCache = holders;
-    const el = $('holders-list');
-    if (!holders.length) { el.innerHTML='<div style="padding:20px;color:#6b7280;text-align:center">No data</div>'; return; }
-    el.innerHTML = holders.map((h,i) => {
-      const addr = h.address.slice(0,6)+'…'+h.address.slice(-4);
-      const url = 'https://basescan.org/address/'+h.address;
-      return `<div class="holder-row"><div class="dim">${i+1}</div><div><a href="${url}" target="_blank">${addr}</a></div><div class="bal">${fmt(h.balance)}</div><div class="pct">${h.pct.toFixed(2)}%</div></div>`;
+let holdersData=null;
+async function fetchHolders(){
+  try{
+    holdersData=holdersData||await(await fetch('/api/holders')).json();
+    const el=$('holders-list');
+    if(!holdersData.length){el.innerHTML='<div style="padding:20px;color:#555;text-align:center">Loading...</div>';return}
+    el.innerHTML=holdersData.map((h,i)=>{
+      const addr=h.address.slice(0,6)+'…'+h.address.slice(-4);
+      const url='https://basescan.org/address/'+h.address;
+      return`<div class="holder-row" data-addr="${h.address}"><div style="color:#555">${i+1}</div><div><a href="${url}" target="_blank">${addr}</a></div><div class="bal">${fmtN(h.balance)}</div><div class="pct">${h.pct.toFixed(1)}%</div></div>`;
     }).join('');
-  } catch {}
+    // Click holder to filter
+    el.querySelectorAll('.holder-row').forEach(row=>{
+      row.addEventListener('click',()=>{
+        const a=row.dataset.addr;
+        $('wallet-input').value=a;
+        filterWallet(a);
+      });
+    });
+  }catch{}
 }
+
+// --- Wallet filter ---
+async function filterWallet(addr){
+  if(!addr||addr.length<10){walletTrades=null;walletAddr='';$('wallet-clear').style.display='none';renderChart();return}
+  walletAddr=addr.toLowerCase();
+  $('wallet-clear').style.display='inline';
+  try{
+    walletTrades=await(await fetch('/api/wallet-trades/'+walletAddr)).json();
+    renderChart();
+  }catch{walletTrades=null;renderChart()}
+}
+
+$('wallet-input').addEventListener('keydown',e=>{if(e.key==='Enter')filterWallet(e.target.value)});
+$('wallet-clear').addEventListener('click',()=>{$('wallet-input').value='';filterWallet('')});
 
 // --- Interval buttons ---
-document.querySelectorAll('.chart-controls button').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelector('.chart-controls .active').classList.remove('active');
+document.querySelectorAll('[data-iv]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelector('[data-iv].active').classList.remove('active');
     b.classList.add('active');
-    currentInterval = b.dataset.interval;
+    interval=b.dataset.iv;
     fetchCandles();
   });
 });
 
+// --- Mode buttons ---
+document.querySelectorAll('[data-mode]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelector('[data-mode].active').classList.remove('active');
+    b.classList.add('active');
+    chartMode=b.dataset.mode;
+    renderChart();
+  });
+});
+
 // --- Tabs ---
-document.querySelectorAll('.sidebar-tabs button').forEach(b => {
-  b.addEventListener('click', () => {
+document.querySelectorAll('.sidebar-tabs button').forEach(b=>{
+  b.addEventListener('click',()=>{
     document.querySelector('.sidebar-tabs .active').classList.remove('active');
     b.classList.add('active');
-    $('tab-trades').style.display = b.dataset.tab==='trades'?'':'none';
-    $('tab-holders').style.display = b.dataset.tab==='holders'?'':'none';
-    if (b.dataset.tab==='holders') { holdersCache=null; fetchHolders(); }
+    $('tab-trades').style.display=b.dataset.tab==='trades'?'':'none';
+    $('tab-holders').style.display=b.dataset.tab==='holders'?'':'none';
+    if(b.dataset.tab==='holders'){holdersData=null;fetchHolders()}
   });
 });
 
 // --- SSE ---
-const sse = new EventSource('/api/events');
-sse.onmessage = e => {
-  try {
-    const msg = JSON.parse(e.data);
-    if (msg.type==='trades') { fetchCandles(); fetchTrades(); fetchStats(); }
-  } catch {}
-};
+const sse=new EventSource('/api/events');
+sse.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='trades'){fetchCandles();fetchTrades();fetchStats()}}catch{}};
 
 // --- Init ---
-fetchStats(); fetchCandles(); fetchTrades();
-setInterval(() => { fetchStats(); fetchCandles(); fetchTrades(); }, 25000);
-setInterval(() => { holdersCache=null; }, 120000);
+fetchStats();fetchCandles();fetchTrades();
+setInterval(()=>{fetchStats();fetchCandles();fetchTrades()},25000);
 </script>
 </body>
 </html>

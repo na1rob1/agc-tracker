@@ -246,19 +246,23 @@ async function updatePoolInfo() {
 let holdersCache = { data: [], ts: 0 };
 
 async function scrapeHolderAddresses() {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 10000);
-  try {
-    const res = await fetch(
-      'https://basescan.org/token/generic-tokenholders2?a=' + AGC_TOKEN + '&s=0&p=1&pSize=50',
-      { signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0' } }
-    );
-    const html = await res.text();
-    const matches = html.match(/0x[a-fA-F0-9]{40}/g) || [];
-    const unique = [...new Set(matches.map(a => a.toLowerCase()))];
-    return unique.filter(a => a !== AGC_TOKEN && a !== LIKWID_POOL);
-  } catch { return []; }
-  finally { clearTimeout(timer); }
+  const allAddrs = new Set();
+  for (let page = 1; page <= 3; page++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const res = await fetch(
+        'https://basescan.org/token/generic-tokenholders2?a=' + AGC_TOKEN + '&s=0&p=' + page + '&pSize=50',
+        { signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0' } }
+      );
+      const html = await res.text();
+      const matches = html.match(/0x[a-fA-F0-9]{40}/g) || [];
+      for (const a of matches) allAddrs.add(a.toLowerCase());
+    } catch {} finally { clearTimeout(timer); }
+  }
+  allAddrs.delete(AGC_TOKEN);
+  allAddrs.delete(LIKWID_POOL);
+  return [...allAddrs];
 }
 
 async function getTopHolders() {
@@ -268,17 +272,31 @@ async function getTopHolders() {
     const addrs = await scrapeHolderAddresses();
     if (!addrs.length) return holdersCache.data;
 
-    // Batch balanceOf on public RPC
-    const calls = addrs.map(a => ({
-      method: 'eth_call',
-      params: [{ to: AGC_TOKEN, data: '0x70a08231' + a.slice(2).padStart(64, '0') }, 'latest']
-    }));
-    const results = await baseBatch(calls);
+    // Fetch balances individually via public RPC (reliable)
     const holders = [];
-    for (let i = 0; i < addrs.length; i++) {
-      if (!results[i] || results[i] === '0x' || results[i] === '0x0000000000000000000000000000000000000000000000000000000000000000') continue;
-      const bal = Number(BigInt(results[i])) / 1e18;
-      if (bal > 100) holders.push({ address: addrs[i], balance: bal, pct: 0 });
+    const BATCH = 10;
+    for (let i = 0; i < addrs.length; i += BATCH) {
+      const chunk = addrs.slice(i, i + BATCH);
+      const body = chunk.map((a, j) => ({
+        jsonrpc: '2.0', id: j, method: 'eth_call',
+        params: [{ to: AGC_TOKEN, data: '0x70a08231' + a.slice(2).padStart(64, '0') }, 'latest']
+      }));
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        const res = await fetch(PUBLIC_RPC, { signal: ctrl.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const data = await res.json();
+        clearTimeout(timer);
+        const arr = Array.isArray(data) ? data.sort((a, b) => a.id - b.id) : [];
+        for (let j = 0; j < arr.length; j++) {
+          const r = arr[j]?.result;
+          if (!r || r === '0x' || r === '0x' + '0'.repeat(64)) continue;
+          try {
+            const bal = Number(BigInt(r)) / 1e18;
+            if (bal > 100) holders.push({ address: chunk[j], balance: bal, pct: 0 });
+          } catch {}
+        }
+      } catch {}
     }
     holders.sort((a, b) => b.balance - a.balance);
     const top = holders.slice(0, 30);
@@ -289,6 +307,47 @@ async function getTopHolders() {
     return top;
   } catch (err) { console.error('Holders:', err.message); return holdersCache.data; }
 }
+
+
+// --- Wallet trades ---
+app.get('/api/wallet-trades/:address', async (req, res) => {
+  const addr = req.params.address.toLowerCase();
+  try {
+    // Get AGC transfers for this wallet
+    const [buys, sells] = await Promise.all([
+      alchemy('alchemy_getAssetTransfers', [{
+        fromAddress: LIKWID_POOL, toAddress: addr,
+        contractAddresses: [AGC_TOKEN], category: ['erc20'],
+        order: 'desc', maxCount: '0x32', withMetadata: true
+      }]),
+      alchemy('alchemy_getAssetTransfers', [{
+        fromAddress: addr, toAddress: LIKWID_POOL,
+        contractAddresses: [AGC_TOKEN], category: ['erc20'],
+        order: 'desc', maxCount: '0x32', withMetadata: true
+      }])
+    ]);
+    const txSet = new Set();
+    const walletTrades = [];
+    for (const t of [...buys.transfers, ...sells.transfers]) {
+      if (txSet.has(t.hash)) continue;
+      txSet.add(t.hash);
+      const isBuy = t.from.toLowerCase() === LIKWID_POOL;
+      const agcAmount = parseFloat(t.value);
+      const ts = Math.floor(new Date(t.metadata.blockTimestamp).getTime() / 1000);
+      // Find matching trade for price
+      const match = trades.find(tr => tr.txHash === t.hash);
+      walletTrades.push({
+        txHash: t.hash, timestamp: ts, isBuy,
+        agcAmount: isBuy ? agcAmount : -agcAmount,
+        priceUsd: match?.priceUsd || 0,
+        volumeEth: match?.volumeEth || 0,
+        maker: addr
+      });
+    }
+    walletTrades.sort((a, b) => a.timestamp - b.timestamp);
+    res.json(walletTrades);
+  } catch (err) { res.json([]); }
+});
 
 // --- Express ---
 app.use(express.static(path.join(__dirname, 'public')));
