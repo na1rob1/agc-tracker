@@ -272,31 +272,21 @@ async function getTopHolders() {
     const addrs = await scrapeHolderAddresses();
     if (!addrs.length) return holdersCache.data;
 
-    // Fetch balances individually via public RPC (reliable)
+    // Fetch balances via Alchemy (5 parallel individual calls)
     const holders = [];
-    const BATCH = 10;
-    for (let i = 0; i < addrs.length; i += BATCH) {
-      const chunk = addrs.slice(i, i + BATCH);
-      const body = chunk.map((a, j) => ({
-        jsonrpc: '2.0', id: j, method: 'eth_call',
-        params: [{ to: AGC_TOKEN, data: '0x70a08231' + a.slice(2).padStart(64, '0') }, 'latest']
-      }));
+    const getBalance = async (addr) => {
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8000);
-        const res = await fetch(PUBLIC_RPC, { signal: ctrl.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        const data = await res.json();
-        clearTimeout(timer);
-        const arr = Array.isArray(data) ? data.sort((a, b) => a.id - b.id) : [];
-        for (let j = 0; j < arr.length; j++) {
-          const r = arr[j]?.result;
-          if (!r || r === '0x' || r === '0x' + '0'.repeat(64)) continue;
-          try {
-            const bal = Number(BigInt(r)) / 1e18;
-            if (bal > 100) holders.push({ address: chunk[j], balance: bal, pct: 0 });
-          } catch {}
-        }
+        const r = await alchemy('eth_call', [{ to: AGC_TOKEN, data: '0x70a08231' + addr.slice(2).padStart(64, '0') }, 'latest']);
+        if (r && r !== '0x' && r.length > 10) return Number(BigInt(r)) / 1e18;
       } catch {}
+      return 0;
+    };
+    for (let i = 0; i < addrs.length; i += 5) {
+      const chunk = addrs.slice(i, i + 5);
+      const bals = await Promise.all(chunk.map(a => getBalance(a)));
+      for (let j = 0; j < chunk.length; j++) {
+        if (bals[j] > 100) holders.push({ address: chunk[j], balance: bals[j], pct: 0 });
+      }
     }
     holders.sort((a, b) => b.balance - a.balance);
     const top = holders.slice(0, 30);
