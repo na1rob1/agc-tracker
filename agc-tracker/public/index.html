@@ -154,13 +154,15 @@ function fmtN(n){if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).
 function fmtUsd(n){return'$'+fmtN(n)}
 
 // --- Chart ---
+const TZ_OFFSET=new Date().getTimezoneOffset()*-60; // local offset in seconds
 const container=$('chart-container');
 const chart=LightweightCharts.createChart(container,{
   layout:{background:{color:'#0b0b11'},textColor:'#555',fontSize:11},
   grid:{vertLines:{color:'#141422'},horzLines:{color:'#141422'}},
   crosshair:{mode:0,vertLine:{labelBackgroundColor:'#2a2a4e'},horzLine:{labelBackgroundColor:'#2a2a4e'}},
-  rightPriceScale:{borderColor:'#1e1e2e',scaleMargins:{top:0.05,bottom:0.2}},
-  timeScale:{borderColor:'#1e1e2e',timeVisible:true,secondsVisible:false},
+  rightPriceScale:{borderColor:'#1e1e2e',scaleMargins:{top:0.05,bottom:0.22}},
+  timeScale:{borderColor:'#1e1e2e',timeVisible:true,secondsVisible:false,tickMarkFormatter:(t)=>{const d=new Date((t+TZ_OFFSET)*1000);const h=d.getUTCHours().toString().padStart(2,'0');const m=d.getUTCMinutes().toString().padStart(2,'0');return h+':'+m}},
+  localization:{timeFormatter:(t)=>{const d=new Date((t+TZ_OFFSET)*1000);return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1).toString().padStart(2,'0')+'-'+d.getUTCDate().toString().padStart(2,'0')+' '+d.getUTCHours().toString().padStart(2,'0')+':'+d.getUTCMinutes().toString().padStart(2,'0')}},
 });
 const candleSeries=chart.addCandlestickSeries({
   upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',
@@ -206,12 +208,12 @@ function renderChart(){
   const mul=modeMultiplier();
   $('leg-mode').textContent=modeName();
   candleSeries.applyOptions({priceFormat:{type:'custom',formatter:fmtAxis,minMove:chartMode==='price'?0.0000000001:1}});
-  candleSeries.setData(rawCandles.map(c=>({time:c.time,open:c.open*mul,high:c.high*mul,low:c.low*mul,close:c.close*mul})));
-  volSeries.setData(rawCandles.map(c=>({time:c.time,value:c.volume,color:c.close>=c.open?'rgba(34,197,94,.2)':'rgba(239,68,68,.2)'})));
+  candleSeries.setData(rawCandles.map(c=>({time:c.time+TZ_OFFSET,open:c.open*mul,high:c.high*mul,low:c.low*mul,close:c.close*mul})));
+  volSeries.setData(rawCandles.map(c=>({time:c.time+TZ_OFFSET,value:c.volume,color:c.close>=c.open?'rgba(34,197,94,.2)':'rgba(239,68,68,.2)'})));
   if(walletTrades&&walletTrades.length){
     const secs={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400}[interval]||300;
     const markers=walletTrades.map(t=>({
-      time:Math.floor(t.timestamp/secs)*secs,
+      time:Math.floor(t.timestamp/secs)*secs+TZ_OFFSET,
       position:t.isBuy?'belowBar':'aboveBar',
       color:t.isBuy?'#22c55e':'#ef4444',
       shape:'circle',text:t.isBuy?'B':'S',
